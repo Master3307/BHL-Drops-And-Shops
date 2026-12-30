@@ -5,11 +5,12 @@ using System.Linq;
 using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 
 /// <summary>Shops show everything they are allowed to sell, and loot is more often something new.</summary>
-[BepInPlugin("de.mrkoby07.bhl.dropsandshops", "BHL Drops and Shops", "0.1.0")]
+[BepInPlugin("de.mrkoby07.bhl.dropsandshops", "BHL Drops and Shops", "1.0.0")]
 public class LootPlugin : BaseUnityPlugin
 {
     /// <summary>Items that are finished in the game, but in no shop, drop or conversation.</summary>
@@ -18,8 +19,10 @@ public class LootPlugin : BaseUnityPlugin
     public static ConfigEntry<bool> Everything, Legendaries, PreferNew;
     public static ConfigEntry<float> Chance, Restock;
 
+    private static ManualLogSource log;
     private void Awake()
     {
+        log = Logger;
         Everything = Config.Bind("Shops", "Show everything", true, "Shops always have everything up to your level, without luck. Off: the game's own random choice.");
         Legendaries = Config.Bind("Shops", "Sell legendaries", true, "The last shop sells every legendary item.");
         Restock = Config.Bind("Shops", "Minutes until new goods", 5f, new ConfigDescription("5 is the game's own time.", new AcceptableValueRange<float>(0, 30)));
@@ -96,6 +99,7 @@ public class LootPlugin : BaseUnityPlugin
                 if (!item.Field("notOnMerchants").GetValue<bool>() && Sells(shop, item.Field("itemType").GetValue().ToString())) stock[number] = 1;
             }
         }
+        log.LogInfo("Shop " + whichMerchant + " now sells " + stock.Count(n => n > 0) + " different items");
     }
 
     // A shop that never has a kind of item keeps not having it. Zero still means 1 in 101 in the game's dice.
